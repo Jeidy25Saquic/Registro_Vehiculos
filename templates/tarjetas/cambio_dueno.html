@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Cambio de Dueño — {{ tarjeta.numero_tarjeta }}{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('tarjetas.index') }}" class="text-white-50">Tarjetas</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('tarjetas.detalle', numero=tarjeta.numero_tarjeta) }}" class="text-white-50">{{ tarjeta.numero_tarjeta }}</a></li>
+        <li class="breadcrumb-item active">Cambio de Dueño</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-person-arrows me-2"></i>Cambio de Propietario</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-info-circle me-2"></i>Propietario Actual</div>
+      <div class="card-body">
+        {% if tarjeta.propietario %}
+        <div class="row g-2">
+          <div class="col-sm-4">
+            <div class="detail-label">NIT</div>
+            <div class="detail-value">{{ tarjeta.nit_fk }}</div>
+          </div>
+          <div class="col-sm-8">
+            <div class="detail-label">Nombre</div>
+            <div class="detail-value">{{ tarjeta.propietario.nombre }}</div>
+          </div>
+        </div>
+        {% else %}<span class="text-muted">Sin propietario asignado.</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-plus me-2"></i>Nuevo Propietario</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label fw-600">Seleccionar Nuevo Propietario <span class="text-danger">*</span></label>
+            <select name="nit_nuevo" class="form-select" required>
+              <option value="">— Seleccionar propietario —</option>
+              {% for p in propietarios %}
+              <option value="{{ p.nit }}" {% if p.nit == tarjeta.nit_fk %}disabled{% endif %}>
+                {{ p.nit }} — {{ p.nombre }}
+                {% if p.nit == tarjeta.nit_fk %} (propietario actual){% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="alert alert-warning d-flex gap-2">
+            <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+            <span>Esta acción actualizará el propietario de la tarjeta <strong>{{ tarjeta.numero_tarjeta }}</strong> de manera permanente.</span>
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('tarjetas.detalle', numero=tarjeta.numero_tarjeta) }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-sat-primary">
+              <i class="bi bi-check-circle me-1"></i>Confirmar Cambio
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

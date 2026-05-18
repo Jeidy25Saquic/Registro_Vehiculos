@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}Catálogos del Sistema{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Inicio</a></li>
+        <li class="breadcrumb-item active">Catálogos</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-collection me-2"></i>Administración de Catálogos</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Tabs estilo SAT */
+  .cat-tabs .nav-link {
+    color: var(--sat-muted);
+    font-weight: 600;
+    font-size: .82rem;
+    letter-spacing: .4px;
+    border-radius: 8px 8px 0 0;
+    border: 1.5px solid transparent;
+    border-bottom: none;
+    padding: .65rem 1.1rem;
+    transition: all .15s;
+  }
+  .cat-tabs .nav-link:hover { color: var(--sat-azul); background: rgba(0,63,135,.05); }
+  .cat-tabs .nav-link.active {
+    color: var(--sat-azul);
+    background: #fff;
+    border-color: var(--sat-border);
+    border-bottom-color: #fff;
+    margin-bottom: -1px;
+  }
+  .cat-tabs .nav-link i { font-size: 1rem; }
+
+  /* Panel catálogo */
+  .cat-panel {
+    background: #fff;
+    border: 1.5px solid var(--sat-border);
+    border-radius: 0 10px 10px 10px;
+    padding: 1.5rem;
+  }
+  .cat-panel.first-tab { border-radius: 10px; }
+
+  /* Tabla catálogo */
+  .cat-table thead th {
+    background: var(--sat-azul);
+    color: #fff;
+    font-size: .78rem;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    padding: .7rem 1rem;
+    border: none;
+  }
+  .cat-table td { vertical-align: middle; padding: .6rem 1rem; border-color: var(--sat-border); font-size: .9rem; }
+  .cat-table tbody tr:hover { background: rgba(0,114,206,.04); }
+
+  /* Mini badge conteo */
+  .tab-count {
+    background: var(--sat-celeste);
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 700;
+    border-radius: 20px;
+    padding: 1px 7px;
+    margin-left: 5px;
+  }
+  .nav-link.active .tab-count { background: var(--sat-azul); }
+
+  /* Formulario agregar */
+  .add-form {
+    background: var(--sat-bg);
+    border: 1.5px dashed var(--sat-border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+  .add-form .form-control, .add-form .form-select {
+    border: 1.5px solid var(--sat-border);
+    font-size: .875rem;
+  }
+  .add-form .form-control:focus, .add-form .form-select:focus {
+    border-color: var(--sat-celeste);
+    box-shadow: none;
+  }
+
+  /* Botón eliminar pequeño */
+  .btn-del {
+    border: 1.5px solid #FCA5A5;
+    color: var(--sat-danger);
+    background: #FEF2F2;
+    padding: 2px 8px;
+    font-size: .78rem;
+    border-radius: 6px;
+    transition: all .12s;
+  }
+  .btn-del:hover { background: var(--sat-danger); color: #fff; border-color: var(--sat-danger); }
+
+  .empty-cat { color: var(--sat-muted); font-size: .85rem; padding: .8rem 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Macro: tabla simple (nombre + eliminar) ─────────────────────────────── #}
+{% macro tabla_simple(items, pk_attr, url_eliminar, label='nombre') %}
+  {% if items %}
+  <div class="table-responsive">
+    <table class="table cat-table mb-0">
+      <thead><tr><th>#</th><th>Nombre</th><th style="width:70px"></th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="text-muted small">{{ item[pk_attr] }}</td>
+          <td>{{ item[label] }}</td>
+          <td>
+            <form method="POST" action="{{ url_for(url_eliminar, pk=item[pk_attr]) }}"
+                  onsubmit="return confirm('¿Eliminar «{{ item[label] }}»?')">
+              <button type="submit" class="btn-del"><i class="bi bi-trash3"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-cat"><i class="bi bi-inbox me-1"></i>Sin registros aún.</p>
+  {% endif %}
+{% endmacro %}
+
+{# ── Macro: formulario agregar 1 campo ───────────────────────────────────── #}
+{% macro form_simple(action_url, placeholder) %}
+<div class="add-form">
+  <form method="POST" action="{{ action_url }}" class="d-flex gap-2 align-items-center">
+    <i class="bi bi-plus-circle text-primary fs-5"></i>
+    <input type="text" name="nombre" class="form-control" placeholder="{{ placeholder }}" required maxlength="100" />
+    <button type="submit" class="btn btn-sat-primary btn-sm px-3 text-nowrap">
+      <i class="bi bi-check2 me-1"></i>Agregar
+    </button>
+  </form>
+</div>
+{% endmacro %}
+
+
+<!-- ══ Nav Tabs ════════════════════════════════════════════════════════════ -->
+<ul class="nav cat-tabs mb-0" id="catTabs" role="tablist">
+
+  {% set tabs = [
+    ('color',        'bi-palette',       'Colores',        colores|length),
+    ('departamento', 'bi-geo-alt',       'Departamentos',  departamentos|length),
+    ('tipopersona',  'bi-person-badge',  'Tipo Persona',   tipos_persona|length),
+    ('tipovehiculo', 'bi-truck',         'Tipo Vehículo',  tipos_vehiculo|length),
+    ('uso',          'bi-signpost-2',    'Usos',           usos|length),
+    ('marca',        'bi-building',      'Marcas',         marcas|length),
+    ('linea',        'bi-diagram-3',     'Líneas',         lineas|length),
+  ] %}
+
+  {% for tab_id, icon, label, count in tabs %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if loop.first %}active{% endif %}"
+            id="tab-{{ tab_id }}"
+            data-bs-toggle="tab"
+            data-bs-target="#pane-{{ tab_id }}"
+            type="button" role="tab">
+      <i class="bi {{ icon }} me-1"></i>{{ label }}
+      <span class="tab-count">{{ count }}</span>
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+
+<!-- ══ Tab Content ═════════════════════════════════════════════════════════ -->
+<div class="tab-content" id="catTabContent">
+
+  <!-- ── Colores ─────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade show active cat-panel" id="pane-color" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-palette me-2"></i>Colores de Vehículos</h6>
+    {{ form_simple(url_for('catalogos.color_agregar'), 'Ej. Rojo, Azul marino, Plateado…') }}
+    {{ tabla_simple(colores | map(attribute='__dict__') | list, 'id_color', 'catalogos.color_eliminar') }}
+  </div>
+
+  <!-- ── Departamentos ───────────────────────────────────────────────────── -->
+  <div class="tab-pane fade cat-panel" id="pane-departamento" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-geo-alt me-2"></i>Departamentos de Guatemala</h6>
+    {{ form_simple(url_for('catalogos.departamento_agregar'), 'Ej. Guatemala, Quetzaltenango, Huehuetenango…') }}
+    {{ tabla_simple(departamentos | map(attribute='__dict__') | list, 'id_departamento', 'catalogos.departamento_eliminar') }}
+  </div>
+
+  <!-- ── Tipo Persona ────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade cat-panel" id="pane-tipopersona" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-person-badge me-2"></i>Tipos de Persona</h6>
+    {{ form_simple(url_for('catalogos.tipo_persona_agregar'), 'Ej. Persona Individual, Persona Jurídica…') }}
+    {{ tabla_simple(tipos_persona | map(attribute='__dict__') | list, 'id_tipo_persona', 'catalogos.tipo_persona_eliminar') }}
+  </div>
+
+  <!-- ── Tipo Vehículo ───────────────────────────────────────────────────── -->
+  <div class="tab-pane fade cat-panel" id="pane-tipovehiculo" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-truck me-2"></i>Tipos de Vehículo</h6>
+    {{ form_simple(url_for('catalogos.tipo_vehiculo_agregar'), 'Ej. Automóvil, Motocicleta, Camión…') }}
+    {{ tabla_simple(tipos_vehiculo | map(attribute='__dict__') | list, 'id_tipo_vehiculo', 'catalogos.tipo_vehiculo_eliminar') }}
+  </div>
+
+  <!-- ── Usos ────────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade cat-panel" id="pane-uso" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-signpost-2 me-2"></i>Usos del Vehículo</h6>
+    <div class="add-form">
+      <form method="POST" action="{{ url_for('catalogos.uso_agregar') }}" class="row g-2 align-items-end">
+        <div class="col-sm-4">
+          <label class="form-label small fw-600 mb-1">Nombre <span class="text-danger">*</span></label>
+          <input type="text" name="nombre" class="form-control form-control-sm"
+                 placeholder="Ej. Particular, Comercial…" required />
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label small fw-600 mb-1">Descripción</label>
+          <input type="text" name="descripcion" class="form-control form-control-sm"
+                 placeholder="Descripción opcional" />
+        </div>
+        <div class="col-sm-2">
+          <button type="submit" class="btn btn-sat-primary btn-sm w-100">
+            <i class="bi bi-check2 me-1"></i>Agregar
+          </button>
+        </div>
+      </form>
+    </div>
+    {% if usos %}
+    <div class="table-responsive">
+      <table class="table cat-table mb-0">
+        <thead><tr><th>#</th><th>Nombre</th><th>Descripción</th><th style="width:70px"></th></tr></thead>
+        <tbody>
+          {% for u in usos %}
+          <tr>
+            <td class="text-muted small">{{ u.id_uso }}</td>
+            <td>{{ u.nombre }}</td>
+            <td class="text-muted small">{{ u.descripcion or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('catalogos.uso_eliminar', pk=u.id_uso) }}"
+                    onsubmit="return confirm('¿Eliminar «{{ u.nombre }}»?')">
+                <button type="submit" class="btn-del"><i class="bi bi-trash3"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty-cat"><i class="bi bi-inbox me-1"></i>Sin registros aún.</p>
+    {% endif %}
+  </div>
+
+  <!-- ── Marcas ──────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade cat-panel" id="pane-marca" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-building me-2"></i>Marcas de Vehículos</h6>
+    {{ form_simple(url_for('catalogos.marca_agregar'), 'Ej. Toyota, Kia, Nissan, Ford…') }}
+    {{ tabla_simple(marcas | map(attribute='__dict__') | list, 'id_marca', 'catalogos.marca_eliminar') }}
+  </div>
+
+  <!-- ── Líneas ──────────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade cat-panel" id="pane-linea" role="tabpanel">
+    <h6 class="fw-700 text-primary mb-3"><i class="bi bi-diagram-3 me-2"></i>Líneas / Modelos</h6>
+    <div class="add-form">
+      <form method="POST" action="{{ url_for('catalogos.linea_agregar') }}" class="row g-2 align-items-end">
+        <div class="col-sm-3">
+          <label class="form-label small fw-600 mb-1">Marca <span class="text-danger">*</span></label>
+          <select name="id_marca_fk" class="form-select form-select-sm" required>
+            <option value="">— Seleccionar —</option>
+            {% for m in marcas %}
+            <option value="{{ m.id_marca }}">{{ m.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label small fw-600 mb-1">Nombre de Línea <span class="text-danger">*</span></label>
+          <input type="text" name="nombre" class="form-control form-control-sm"
+                 placeholder="Ej. Corolla, Hilux, Sportage…" required />
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label small fw-600 mb-1">Descripción</label>
+          <input type="text" name="descripcion" class="form-control form-control-sm"
+                 placeholder="Descripción opcional" />
+        </div>
+        <div class="col-sm-2">
+          <button type="submit" class="btn btn-sat-primary btn-sm w-100">
+            <i class="bi bi-check2 me-1"></i>Agregar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    {% if not marcas %}
+    <div class="alert alert-warning py-2 small">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      Debes agregar al menos una <strong>Marca</strong> antes de crear líneas.
+    </div>
+    {% endif %}
+
+    {% if lineas %}
+    <div class="table-responsive">
+      <table class="table cat-table mb-0">
+        <thead><tr><th>#</th><th>Marca</th><th>Línea</th><th>Descripción</th><th style="width:70px"></th></tr></thead>
+        <tbody>
+          {% for l in lineas %}
+          <tr>
+            <td class="text-muted small">{{ l.id_linea }}</td>
+            <td><span class="badge bg-secondary">{{ l.marca.nombre if l.marca else '—' }}</span></td>
+            <td class="fw-500">{{ l.nombre }}</td>
+            <td class="text-muted small">{{ l.descripcion or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('catalogos.linea_eliminar', pk=l.id_linea) }}"
+                    onsubmit="return confirm('¿Eliminar línea «{{ l.nombre }}»?')">
+                <button type="submit" class="btn-del"><i class="bi bi-trash3"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty-cat"><i class="bi bi-inbox me-1"></i>Sin líneas registradas aún.</p>
+    {% endif %}
+  </div>
+
+</div><!-- /tab-content -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Restaurar la pestaña activa si viene de un redirect con anchor
+  document.addEventListener('DOMContentLoaded', () => {
+    const hash = window.location.hash.replace('#', '');
+    const anchorMap = {
+      color: 'tab-color', departamento: 'tab-departamento',
+      tipo_persona: 'tab-tipopersona', tipo_vehiculo: 'tab-tipovehiculo',
+      uso: 'tab-uso', marca: 'tab-marca', linea: 'tab-linea',
+    };
+    if (hash && anchorMap[hash]) {
+      const tab = document.getElementById(anchorMap[hash]);
+      if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
+    }
+  });
+</script>
+{% endblock %}

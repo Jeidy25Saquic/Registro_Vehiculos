@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Propietarios{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Inicio</a></li>
+        <li class="breadcrumb-item active">Propietarios</li>
+      </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-end">
+      <h1><i class="bi bi-people me-2"></i>Propietarios</h1>
+      <a href="{{ url_for('propietarios.nuevo') }}" class="btn btn-warning fw-bold">
+        <i class="bi bi-person-plus me-1"></i>Nuevo Propietario
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+  <div class="card-body">
+    <form class="d-flex search-bar" method="GET">
+      <input class="form-control" name="q" placeholder="Buscar por NIT, nombre o CUI…" value="{{ buscar }}" />
+      <button class="btn btn-sat-primary px-3" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-people me-2"></i>{{ propietarios|length }} propietario(s)</div>
+  <div class="card-body p-0">
+    {% if propietarios %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>NIT</th>
+            <th>Nombre</th>
+            <th>CUI / DPI</th>
+            <th>Tipo</th>
+            <th>Departamento</th>
+            <th>Registro</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in propietarios %}
+          <tr>
+            <td><code class="text-primary">{{ p.nit }}</code></td>
+            <td><strong>{{ p.nombre }}</strong></td>
+            <td>{{ p.cui or '—' }}</td>
+            <td>{{ p.tipo_persona.nombre if p.tipo_persona else '—' }}</td>
+            <td>{{ p.departamento.nombre if p.departamento else '—' }}</td>
+            <td>{{ p.fecha_registro }}</td>
+            <td>
+              <a href="{{ url_for('propietarios.detalle', nit=p.nit) }}"
+                 class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-people fs-1 d-block mb-2 opacity-40"></i>No se encontraron propietarios.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

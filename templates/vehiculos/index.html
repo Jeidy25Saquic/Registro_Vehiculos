@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Vehículos Registrados{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Inicio</a></li>
+        <li class="breadcrumb-item active">Vehículos</li>
+      </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-end">
+      <h1><i class="bi bi-truck me-2"></i>Vehículos Registrados</h1>
+      <a href="{{ url_for('vehiculos.nuevo') }}" class="btn btn-warning fw-bold">
+        <i class="bi bi-plus-circle me-1"></i>Nuevo Vehículo
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+  <div class="card-body">
+    <form class="d-flex search-bar" method="GET">
+      <input class="form-control" name="q" placeholder="Buscar por placa o VIN…" value="{{ buscar }}" />
+      <button class="btn btn-sat-primary px-3" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-truck me-2"></i>{{ vehiculos|length }} vehículo(s)</div>
+  <div class="card-body p-0">
+    {% if vehiculos %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Placa</th>
+            <th>VIN</th>
+            <th>Marca / Línea</th>
+            <th>Año</th>
+            <th>Color</th>
+            <th>Tipo</th>
+            <th>Uso</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in vehiculos %}
+          <tr>
+            <td><span class="badge bg-dark font-monospace fs-6">{{ v.placa }}</span></td>
+            <td><code class="small text-muted">{{ v.vin }}</code></td>
+            <td>
+              <div>{{ v.linea.marca.nombre if v.linea and v.linea.marca else '—' }}</div>
+              <small class="text-muted">{{ v.linea.nombre if v.linea else '' }}</small>
+            </td>
+            <td>{{ v.modelo or '—' }}</td>
+            <td>{{ v.color.nombre if v.color else '—' }}</td>
+            <td>{{ v.tipo_vehiculo.nombre if v.tipo_vehiculo else '—' }}</td>
+            <td>{{ v.uso.nombre if v.uso else '—' }}</td>
+            <td>
+              <a href="{{ url_for('vehiculos.detalle', placa=v.placa) }}"
+                 class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-truck fs-1 d-block mb-2 opacity-40"></i>No se encontraron vehículos.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Tarjetas de Circulación{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Inicio</a></li>
+        <li class="breadcrumb-item active">Tarjetas</li>
+      </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-end">
+      <h1><i class="bi bi-credit-card-2-front me-2"></i>Tarjetas de Circulación</h1>
+      <a href="{{ url_for('tarjetas.nueva') }}" class="btn btn-warning fw-bold">
+        <i class="bi bi-plus-circle me-1"></i>Nueva Tarjeta
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <!-- Búsqueda -->
+      <div class="col-md-6">
+        <form class="d-flex search-bar" method="GET">
+          <input class="form-control" name="q" placeholder="Buscar por N° tarjeta, placa o NIT…"
+                 value="{{ buscar }}" />
+          <input type="hidden" name="estado" value="{{ estado_filtro }}" />
+          <button class="btn btn-sat-primary px-3" type="submit"><i class="bi bi-search"></i></button>
+        </form>
+      </div>
+      <!-- Filtro estado -->
+      <div class="col-md-6 d-flex gap-2 flex-wrap">
+        {% for val, lbl, icon in [('all','Todas','list-ul'),('activa','Activas','check-circle'),('inactiva','Inactivas','x-circle')] %}
+        <a href="?estado={{ val }}{% if buscar %}&q={{ buscar }}{% endif %}"
+           class="btn btn-sm {% if estado_filtro == val %}btn-sat-primary{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-{{ icon }} me-1"></i>{{ lbl }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-table me-2"></i>Resultados — {{ tarjetas|length }} tarjeta(s)</div>
+  <div class="card-body p-0">
+    {% if tarjetas %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>N° Tarjeta</th>
+            <th>Placa</th>
+            <th>Propietario</th>
+            <th>Marca / Línea</th>
+            <th>Emisión</th>
+            <th>Validez</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tarjetas %}
+          <tr>
+            <td><code class="text-primary fw-bold small">{{ t.numero_tarjeta }}</code></td>
+            <td><span class="badge bg-dark font-monospace fs-6">{{ t.placa_fk }}</span></td>
+            <td>
+              <div class="fw-500">{{ t.propietario.nombre if t.propietario else '—' }}</div>
+              <small class="text-muted">{{ t.nit_fk }}</small>
+            </td>
+            <td>
+              {% if t.vehiculo and t.vehiculo.linea %}
+                <div>{{ t.vehiculo.linea.marca.nombre if t.vehiculo.linea.marca else '—' }}</div>
+                <small class="text-muted">{{ t.vehiculo.linea.nombre }}</small>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ t.fecha_emision or '—' }}</td>
+            <td>{{ t.fecha_validez or '—' }}</td>
+            <td>
+              <span class="badge rounded-pill {% if t.estado %}badge-activa{% else %}badge-inactiva{% endif %} px-2 py-1">
+                {% if t.estado %}✓ Activa{% else %}✗ Inactiva{% endif %}
+              </span>
+            </td>
+            <td>
+              <a href="{{ url_for('tarjetas.detalle', numero=t.numero_tarjeta) }}"
+                 class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+      No se encontraron tarjetas con los filtros aplicados.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Registrar Vehículo{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('vehiculos.index') }}" class="text-white-50">Vehículos</a></li>
+        <li class="breadcrumb-item active">Nuevo</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-truck me-2"></i>Registrar Nuevo Vehículo</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-truck me-2"></i>Datos del Vehículo</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-600">Placa <span class="text-danger">*</span></label>
+              <input type="text" name="placa" class="form-control text-uppercase" required placeholder="Ej. P123ABC" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-600">VIN <span class="text-danger">*</span></label>
+              <input type="text" name="vin" class="form-control" required placeholder="Número de identificación vehicular" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Chasis</label>
+              <input type="text" name="chasis" class="form-control" placeholder="Opcional" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Serie</label>
+              <input type="text" name="serie" class="form-control" placeholder="Opcional" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Año / Modelo</label>
+              <input type="number" name="modelo" class="form-control" min="1900" max="2030" placeholder="Ej. 2020" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Asientos</label>
+              <input type="number" name="asientos" class="form-control" min="1" placeholder="Ej. 5" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Ejes</label>
+              <input type="number" name="ejes" class="form-control" min="1" placeholder="Ej. 2" />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Línea / Marca <span class="text-danger">*</span></label>
+              <select name="id_linea_fk" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for l in lineas %}
+                <option value="{{ l.id_linea }}">
+                  {{ l.marca.nombre if l.marca else '?' }} — {{ l.nombre }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Tipo de Vehículo <span class="text-danger">*</span></label>
+              <select name="id_tipo_vehiculo_fk" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for t in tipos %}
+                <option value="{{ t.id_tipo_vehiculo }}">{{ t.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Color <span class="text-danger">*</span></label>
+              <select name="id_color_fk" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for c in colores %}
+                <option value="{{ c.id_color }}">{{ c.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Uso <span class="text-danger">*</span></label>
+              <select name="id_uso_fk" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for u in usos %}
+                <option value="{{ u.id_uso }}">{{ u.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <hr class="my-4" />
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('vehiculos.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-sat-primary"><i class="bi bi-check-circle me-1"></i>Registrar Vehículo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

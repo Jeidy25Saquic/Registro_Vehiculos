@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Tarjeta {{ tarjeta.numero_tarjeta }}{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('tarjetas.index') }}" class="text-white-50">Tarjetas</a></li>
+        <li class="breadcrumb-item active">{{ tarjeta.numero_tarjeta }}</li>
+      </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+      <h1><i class="bi bi-credit-card-2-front me-2"></i>Detalle de Tarjeta</h1>
+      <span class="badge rounded-pill fs-6 px-4 py-2
+        {% if tarjeta.estado %}bg-success{% else %}bg-danger{% endif %}">
+        {% if tarjeta.estado %}<i class="bi bi-check-circle me-1"></i>ACTIVA
+        {% else %}<i class="bi bi-x-circle me-1"></i>INACTIVA{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Columna izquierda -->
+  <div class="col-lg-4">
+
+    <!-- Tarjeta visual -->
+    <div class="tarjeta-card-visual mb-3">
+      <div class="tc-label mb-1">Tarjeta de Circulación</div>
+      <div class="tc-num mb-3">{{ tarjeta.numero_tarjeta }}</div>
+      <div class="row g-2">
+        <div class="col-6">
+          <div class="tc-label">Placa</div>
+          <div class="tc-value">{{ tarjeta.placa_fk }}</div>
+        </div>
+        <div class="col-6">
+          <div class="tc-label">Propietario</div>
+          <div class="tc-value" style="font-size:.85rem">{{ tarjeta.propietario.nombre if tarjeta.propietario else '—' }}</div>
+        </div>
+        <div class="col-6">
+          <div class="tc-label">Emisión</div>
+          <div class="tc-value">{{ tarjeta.fecha_emision or '—' }}</div>
+        </div>
+        <div class="col-6">
+          <div class="tc-label">Validez hasta</div>
+          <div class="tc-value">{{ tarjeta.fecha_validez or '—' }}</div>
+        </div>
+      </div>
+      <hr style="border-color:rgba(255,255,255,.2)" />
+      <div class="tc-label">QR / Código</div>
+      <div style="font-size:.8rem;opacity:.8">{{ tarjeta.qr or '—' }}</div>
+    </div>
+
+    <!-- Acciones de mantenimiento -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-tools me-2"></i>Mantenimiento</div>
+      <div class="card-body d-grid gap-2">
+        <a href="{{ url_for('tarjetas.cambio_dueno', numero=tarjeta.numero_tarjeta) }}"
+           class="btn btn-outline-primary">
+          <i class="bi bi-person-arrows me-2"></i>Cambio de Dueño
+        </a>
+        <a href="{{ url_for('tarjetas.cambio_color', numero=tarjeta.numero_tarjeta) }}"
+           class="btn btn-outline-primary">
+          <i class="bi bi-palette me-2"></i>Cambio de Color
+        </a>
+        <a href="{{ url_for('tarjetas.cambio_motor', numero=tarjeta.numero_tarjeta) }}"
+           class="btn btn-outline-primary">
+          <i class="bi bi-gear me-2"></i>Cambio de Motor
+        </a>
+        <hr class="my-1"/>
+        {% if tarjeta.estado %}
+        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalDesactivar">
+          <i class="bi bi-slash-circle me-2"></i>Desactivar Tarjeta
+        </button>
+        {% else %}
+        <form method="POST" action="{{ url_for('tarjetas.reactivar', numero=tarjeta.numero_tarjeta) }}">
+          <button type="submit" class="btn btn-outline-success w-100">
+            <i class="bi bi-check-circle me-2"></i>Reactivar Tarjeta
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Columna derecha -->
+  <div class="col-lg-8">
+
+    <!-- Datos del vehículo -->
+    {% if tarjeta.vehiculo %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <i class="bi bi-truck me-2"></i>Datos del Vehículo
+        <a href="{{ url_for('vehiculos.detalle', placa=tarjeta.placa_fk) }}"
+           class="btn btn-sm btn-outline-sat ms-2">Ver completo</a>
+      </div>
+      <div class="card-body">
+        {% set v = tarjeta.vehiculo %}
+        <div class="row g-3">
+          {% for lbl, val in [
+            ('Placa', v.placa),
+            ('VIN', v.vin),
+            ('Chasis', v.chasis or '—'),
+            ('Serie', v.serie or '—'),
+            ('Marca', v.linea.marca.nombre if v.linea and v.linea.marca else '—'),
+            ('Línea / Modelo', (v.linea.nombre if v.linea else '—') ~ ' ' ~ (v.modelo or '')),
+            ('Tipo', v.tipo_vehiculo.nombre if v.tipo_vehiculo else '—'),
+            ('Color', v.color.nombre if v.color else '—'),
+            ('Uso', v.uso.nombre if v.uso else '—'),
+            ('Asientos', v.asientos or '—'),
+            ('Ejes', v.ejes or '—'),
+          ] %}
+          <div class="col-sm-6 col-md-4">
+            <div class="detail-label">{{ lbl }}</div>
+            <div class="detail-value">{{ val }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Motor -->
+        {% if v.motor %}
+        <hr />
+        <div class="fw-600 mb-2 text-primary"><i class="bi bi-gear me-1"></i>Motor</div>
+        <div class="row g-3">
+          <div class="col-sm-4">
+            <div class="detail-label">Cilindros</div>
+            <div class="detail-value">{{ v.motor.cilindros or '—' }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="detail-label">Cilindrada (cc)</div>
+            <div class="detail-value">{{ v.motor.cc or '—' }}</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Datos del propietario -->
+    {% if tarjeta.propietario %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <i class="bi bi-person me-2"></i>Datos del Propietario
+        <a href="{{ url_for('propietarios.detalle', nit=tarjeta.nit_fk) }}"
+           class="btn btn-sm btn-outline-sat ms-2">Ver completo</a>
+      </div>
+      <div class="card-body">
+        {% set p = tarjeta.propietario %}
+        <div class="row g-3">
+          {% for lbl, val in [
+            ('NIT', p.nit),
+            ('Nombre', p.nombre),
+            ('CUI/DPI', p.cui or '—'),
+            ('Dirección', p.direccion or '—'),
+            ('Departamento', p.departamento.nombre if p.departamento else '—'),
+            ('Tipo Persona', p.tipo_persona.nombre if p.tipo_persona else '—'),
+            ('Fecha Registro', p.fecha_registro),
+          ] %}
+          <div class="col-sm-6">
+            <div class="detail-label">{{ lbl }}</div>
+            <div class="detail-value">{{ val }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Registro de la tarjeta -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock me-2"></i>Registro de la Tarjeta</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="detail-label">Fecha de Registro</div>
+            <div class="detail-value">{{ tarjeta.fecha_registro }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="detail-label">Hora de Registro</div>
+            <div class="detail-value">{{ tarjeta.hora_registro or '—' }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="detail-label">Fecha de Emisión</div>
+            <div class="detail-value">{{ tarjeta.fecha_emision or '—' }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="detail-label">Fecha de Validez</div>
+            <div class="detail-value">{{ tarjeta.fecha_validez or '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal desactivar -->
+<div class="modal fade" id="modalDesactivar" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-danger"><i class="bi bi-slash-circle me-2"></i>Desactivar Tarjeta</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('tarjetas.desactivar', numero=tarjeta.numero_tarjeta) }}">
+        <div class="modal-body">
+          <p class="text-muted">Selecciona el motivo de desactivación para la tarjeta <strong>{{ tarjeta.numero_tarjeta }}</strong>:</p>
+          <select name="motivo" class="form-select" required>
+            <option value="">— Seleccionar motivo —</option>
+            <option value="impago">Impago</option>
+            <option value="vencimiento">Vencimiento</option>
+            <option value="robo_o_perdida">Robo o pérdida del vehículo</option>
+            <option value="manual">Desactivación manual</option>
+          </select>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger">Desactivar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

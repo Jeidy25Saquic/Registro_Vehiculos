@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SAT Tarjetas de Circulación{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb"><li class="breadcrumb-item active">Inicio</li></ol>
+    </nav>
+    <h1><i class="bi bi-speedometer2 me-2"></i>Panel de Control</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<!-- Estadísticas -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100" style="border-left-color:#0072CE">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-credit-card-2-front stat-icon"></i>
+        <div>
+          <div class="stat-num">{{ stats.total_tarjetas }}</div>
+          <div class="stat-label">Total Tarjetas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100" style="border-left-color:#1A7A4A">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-check-circle stat-icon" style="color:#1A7A4A"></i>
+        <div>
+          <div class="stat-num" style="color:#1A7A4A">{{ stats.tarjetas_activas }}</div>
+          <div class="stat-label">Activas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100" style="border-left-color:#B91C1C">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-x-circle stat-icon" style="color:#B91C1C"></i>
+        <div>
+          <div class="stat-num" style="color:#B91C1C">{{ stats.tarjetas_inactivas }}</div>
+          <div class="stat-label">Inactivas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100" style="border-left-color:#C8A84B">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-truck stat-icon" style="color:#C8A84B"></i>
+        <div>
+          <div class="stat-num" style="color:#C8A84B">{{ stats.total_vehiculos }}</div>
+          <div class="stat-label">Vehículos</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-lightning-charge me-2"></i>Acciones Rápidas</div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        <a href="{{ url_for('tarjetas.nueva') }}" class="btn btn-sat-primary">
+          <i class="bi bi-plus-circle me-1"></i>Nueva Tarjeta
+        </a>
+        <a href="{{ url_for('vehiculos.nuevo') }}" class="btn btn-outline-sat">
+          <i class="bi bi-truck me-1"></i>Nuevo Vehículo
+        </a>
+        <a href="{{ url_for('propietarios.nuevo') }}" class="btn btn-outline-sat">
+          <i class="bi bi-person-plus me-1"></i>Nuevo Propietario
+        </a>
+        <a href="{{ url_for('tarjetas.index') }}?estado=inactiva" class="btn btn-outline-danger">
+          <i class="bi bi-exclamation-triangle me-1"></i>Ver Inactivas
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tarjetas recientes -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-clock-history me-2"></i>Tarjetas Recientes</span>
+    <a href="{{ url_for('tarjetas.index') }}" class="btn btn-sm btn-outline-sat">Ver todas</a>
+  </div>
+  <div class="card-body p-0">
+    {% if recientes %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>N° Tarjeta</th>
+            <th>Placa</th>
+            <th>Propietario</th>
+            <th>Emisión</th>
+            <th>Validez</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in recientes %}
+          <tr>
+            <td><code class="text-primary fw-bold">{{ t.numero_tarjeta }}</code></td>
+            <td><span class="badge bg-secondary fs-6 font-monospace">{{ t.placa_fk }}</span></td>
+            <td>{{ t.propietario.nombre if t.propietario else '—' }}</td>
+            <td>{{ t.fecha_emision or '—' }}</td>
+            <td>{{ t.fecha_validez or '—' }}</td>
+            <td>
+              <span class="badge rounded-pill {% if t.estado %}badge-activa{% else %}badge-inactiva{% endif %} px-3 py-1">
+                {% if t.estado %}<i class="bi bi-check-circle me-1"></i>Activa{% else %}<i class="bi bi-x-circle me-1"></i>Inactiva{% endif %}
+              </span>
+            </td>
+            <td>
+              <a href="{{ url_for('tarjetas.detalle', numero=t.numero_tarjeta) }}"
+                 class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox fs-1 d-block mb-2"></i>No hay tarjetas registradas.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

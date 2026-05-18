@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Nueva Tarjeta de Circulación{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('tarjetas.index') }}" class="text-white-50">Tarjetas</a></li>
+        <li class="breadcrumb-item active">Nueva</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-plus-circle me-2"></i>Generar Nueva Tarjeta de Circulación</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-credit-card-2-front me-2"></i>Datos de la Tarjeta</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">N° de Tarjeta <span class="text-danger">*</span></label>
+              <input type="text" name="numero_tarjeta" class="form-control" required
+                     placeholder="Ej. TC-2026-001234" />
+              <div class="form-text">Identificador único de la tarjeta.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Placa del Vehículo <span class="text-danger">*</span></label>
+              <select name="placa_fk" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for v in vehiculos %}
+                <option value="{{ v.placa }}">
+                  {{ v.placa }} — {{ v.linea.marca.nombre if v.linea and v.linea.marca else '' }} {{ v.linea.nombre if v.linea else '' }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Propietario (NIT) <span class="text-danger">*</span></label>
+              <select name="nit_fk" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for p in propietarios %}
+                <option value="{{ p.nit }}">{{ p.nit }} — {{ p.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Fecha de Emisión <span class="text-danger">*</span></label>
+              <input type="date" name="fecha_emision" class="form-control" required />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Vigencia (días)</label>
+              <select name="dias_validez" class="form-select">
+                <option value="365">1 año (365 días)</option>
+                <option value="730">2 años (730 días)</option>
+                <option value="180">6 meses</option>
+              </select>
+            </div>
+
+          </div>
+
+          <hr class="my-4" />
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('tarjetas.index') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-x me-1"></i>Cancelar
+            </a>
+            <button type="submit" class="btn btn-sat-primary">
+              <i class="bi bi-check-circle me-1"></i>Generar Tarjeta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

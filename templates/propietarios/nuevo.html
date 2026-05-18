@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Registrar Propietario{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('propietarios.index') }}" class="text-white-50">Propietarios</a></li>
+        <li class="breadcrumb-item active">Nuevo</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-person-plus me-2"></i>Registrar Nuevo Propietario</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person me-2"></i>Datos del Propietario</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-600">NIT <span class="text-danger">*</span></label>
+              <input type="text" name="nit" class="form-control" required placeholder="Ej. 12345678-9" />
+              <div class="form-text">Formato: 12345678-9 (con guión)</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">CUI / DPI</label>
+              <input type="text" name="cui" class="form-control" placeholder="13 dígitos" maxlength="13" />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-600">Tipo de Persona <span class="text-danger">*</span></label>
+              <select name="id_tipo_persona_fk" id="tipo_persona" class="form-select" required>
+                <option value="">— Seleccionar —</option>
+                {% for t in tipos_persona %}
+                <option value="{{ t.id_tipo_persona }}">{{ t.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Campos para Persona Natural -->
+            <div id="natural_fields" style="display:none;">
+              <div class="col-md-6">
+                <label class="form-label fw-600">Primer Apellido <span class="text-danger">*</span></label>
+                <input type="text" name="primer_apellido" class="form-control" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Segundo Apellido</label>
+                <input type="text" name="segundo_apellido" class="form-control" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Fecha de Nacimiento</label>
+                <input type="date" name="fecha_nacimiento" class="form-control" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Apellido de Casada (opcional)</label>
+                <input type="text" name="apellido_casada" class="form-control" />
+              </div>
+            </div>
+
+            <!-- Campos para Persona Jurídica -->
+            <div id="juridica_fields" style="display:none;">
+              <div class="col-12">
+                <label class="form-label fw-600">Razón Social <span class="text-danger">*</span></label>
+                <input type="text" name="razon_social" class="form-control" />
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-600">Dirección</label>
+              <input type="text" name="direccion" class="form-control" placeholder="Dirección fiscal completa" />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Municipio <span class="text-danger">*</span></label>
+              <select name="id_municipio_fk" class="form-select" required>
+                <option value="">— Seleccionar municipio —</option>
+                {% for m in municipios %}
+                <option value="{{ m.id_municipio }}">{{ m.nombre }} ({{ m.departamento.nombre }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Teléfono</label>
+              <input type="text" name="telefono" class="form-control" placeholder="Ej. 12345678" />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Email</label>
+              <input type="email" name="email" class="form-control" placeholder="correo@ejemplo.com" />
+            </div>
+          </div>
+
+          <hr class="my-4" />
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('propietarios.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-sat-primary">
+              <i class="bi bi-check-circle me-1"></i>Registrar Propietario
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tipoSelect = document.getElementById('tipo_persona');
+  const naturalDiv = document.getElementById('natural_fields');
+  const juridicaDiv = document.getElementById('juridica_fields');
+
+  function toggleFields() {
+    const selectedOption = tipoSelect.options[tipoSelect.selectedIndex];
+    if (!selectedOption || !selectedOption.text) {
+      naturalDiv.style.display = 'none';
+      juridicaDiv.style.display = 'none';
+      return;
+    }
+    const tipo = selectedOption.text.toLowerCase();
+    if (tipo.includes('natural') || tipo.includes('individual')) {
+      naturalDiv.style.display = 'block';
+      juridicaDiv.style.display = 'none';
+      // Habilitar required para campos naturales
+      document.querySelector('[name="primer_apellido"]').required = true;
+      if (document.querySelector('[name="razon_social"]'))
+        document.querySelector('[name="razon_social"]').required = false;
+    } else if (tipo.includes('jurídica') || tipo.includes('juridica')) {
+      naturalDiv.style.display = 'none';
+      juridicaDiv.style.display = 'block';
+      document.querySelector('[name="primer_apellido"]').required = false;
+      if (document.querySelector('[name="razon_social"]'))
+        document.querySelector('[name="razon_social"]').required = true;
+    } else {
+      naturalDiv.style.display = 'none';
+      juridicaDiv.style.display = 'none';
+    }
+  }
+
+  tipoSelect.addEventListener('change', toggleFields);
+  // Ejecutar al cargar por si hay un valor preseleccionado
+  toggleFields();
+</script>
+{% endblock %}

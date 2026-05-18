@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Cambio de Motor — {{ tarjeta.numero_tarjeta }}{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('tarjetas.index') }}" class="text-white-50">Tarjetas</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('tarjetas.detalle', numero=tarjeta.numero_tarjeta) }}" class="text-white-50">{{ tarjeta.numero_tarjeta }}</a></li>
+        <li class="breadcrumb-item active">Cambio de Motor</li>
+      </ol>
+    </nav>
+    <h1><i class="bi bi-gear me-2"></i>Actualización de Motor</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    {% if motor %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="detail-label">Cilindros actuales</div>
+            <div class="detail-value fs-5">{{ motor.cilindros or '—' }}</div>
+          </div>
+          <div class="col-6">
+            <div class="detail-label">Cilindrada actual (cc)</div>
+            <div class="detail-value fs-5">{{ motor.cc or '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-gear me-2"></i>Nuevos Datos del Motor</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-600">Cilindros <span class="text-danger">*</span></label>
+              <input type="number" name="cilindros" class="form-control" min="1" max="16" required
+                     value="{{ motor.cilindros if motor else '' }}" placeholder="Ej. 4" />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-600">Cilindrada (cc) <span class="text-danger">*</span></label>
+              <input type="number" name="cc" class="form-control" min="50" required
+                     value="{{ motor.cc if motor else '' }}" placeholder="Ej. 1600" />
+            </div>
+          </div>
+          <hr class="my-3" />
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('tarjetas.detalle', numero=tarjeta.numero_tarjeta) }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-sat-primary">
+              <i class="bi bi-check-circle me-1"></i>{% if motor %}Actualizar{% else %}Registrar{% endif %} Motor
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
